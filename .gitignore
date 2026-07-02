@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/
+*.log
+
+# Base de datos y datos locales
+data/trading_bot.db
+data/active_positions*
+data/feedback_data.json
+
+# Archivos temporales
+*.tmp
+*.bak
+
+# Variables de entorno
+.env
+.env.*
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Datos generados por el bot
+data/trading_history.json
+
+# Configuración local del usuario (opcional)
+# Si querés que cada PC tenga su propia configuración,
+# descomentá la siguiente línea.
+# bot_config.json
+
+# Base de datos SQLite
+data/*.db
+
+# Datos generados
+data/*.json
+!bot_config.json
