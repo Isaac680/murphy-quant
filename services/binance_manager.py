@@ -86,35 +86,47 @@ class BinanceManager:
 
         return None
 
-    def quantity_and_notional(self, symbol, entry_price, target_notional):
+    def quantity_and_notional(self, symbol, price, target_notional=None):
         f = self.filters(symbol)
-        if not f:
+
+        step = f["step_size"]
+        min_qty = f["min_qty"]
+        min_notional = f["min_notional"]
+
+        target = target_notional or self.cfg.trade_notional_usdt
+
+        qty = target / price
+        qty = round_step(qty, step)
+
+        if qty < min_qty:
+            qty = min_qty
+
+        notional = qty * price
+
+        while notional < min_notional:
+            qty += step
+            qty = round_step(qty, step)
+            notional = qty * price
+
+        # Protección: evitar posiciones demasiado grandes
+        if notional > self.cfg.max_position_notional_usdt:
+            print(
+                f"   ⛔ {symbol}: mínimo requerido ${notional:.2f} "
+                f"supera máximo permitido ${self.cfg.max_position_notional_usdt:.2f}"
+            )
             return None, None
 
-        min_notional = f["min_notional"]
-        notional_target = max(target_notional, min_notional)
-
-        qty = round_step(notional_target / entry_price, f["step_size"])
-        if qty < f["min_qty"]:
-            qty = f["min_qty"]
-
-        notional = qty * entry_price
-        while notional < min_notional:
-            qty = round(qty + f["step_size"], 10)
-            qty = round_step(qty, f["step_size"])
-            notional = qty * entry_price
-
-        return qty, round(notional, 4)
-
+        return qty, notional    
     def positions_raw(self):
         if not self.connected:
-            return []
+            return None
+
         try:
             positions = self.client.futures_position_information()
             return [p for p in positions if abs(float(p.get("positionAmt", 0))) > 0]
         except Exception as e:
             print(f"⚠️ Error leyendo posiciones reales: {e}")
-            return []
+            return None
 
     def position_by_symbol(self, symbol):
         for p in self.positions_raw():

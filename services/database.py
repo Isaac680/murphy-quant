@@ -4,6 +4,25 @@ from datetime import datetime, date
 
 
 class Database:
+
+    def last_loss_for_symbol(self, symbol):
+        conn = self.connect()
+        cur = conn.cursor()
+
+        row = cur.execute("""
+            SELECT closed_at, pnl, exit_reason
+            FROM trades
+            WHERE symbol = ?
+              AND status = 'CLOSED'
+              AND pnl < 0
+              AND closed_at IS NOT NULL
+            ORDER BY closed_at DESC
+            LIMIT 1
+        """, (symbol,)).fetchone()
+
+        conn.close()
+        return row
+
     def __init__(self, db_file: str):
         self.db_file = db_file
         Path(db_file).parent.mkdir(exist_ok=True)

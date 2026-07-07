@@ -1,7 +1,11 @@
 {
-  "mode": "REAL",
+  "mode": "PAPER",
+  "min_volume_score": 15,
+  "min_rsi_score": 15,
+  "loss_cooldown_hours": 4.0,
   "capital_usdt": 100.0,
   "trade_notional_usdt": 1.0,
+  "max_position_notional_usdt": 15.0,
   "max_concurrent_positions": 2,
   "daily_loss_limit_usdt": 5.0,
   "max_consecutive_losses": 3,

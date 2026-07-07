@@ -7,8 +7,13 @@ from dataclasses import dataclass, asdict
 class BotConfig:
     mode: str = "PAPER"
 
+    min_volume_score: int = 15
+    min_rsi_score: int = 15
+    loss_cooldown_hours: float = 4.0
+
     capital_usdt: float = 100.0
     trade_notional_usdt: float = 1.0
+    max_position_notional_usdt: float = 15.0
     max_concurrent_positions: int = 2
     daily_loss_limit_usdt: float = 5.0
     max_consecutive_losses: int = 3

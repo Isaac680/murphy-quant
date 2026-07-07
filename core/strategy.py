@@ -60,11 +60,19 @@ class Strategy:
         )
 
         result = "signal"
+
         if total_score < self.cfg.score_threshold:
             result = "score_low"
+
         elif rr_ratio < self.cfg.min_rr_ratio:
             result = "rr_low"
 
+        elif vol_s < self.cfg.min_volume_score:
+            result = "volume_low"
+
+        elif rsi_s < self.cfg.min_rsi_score:
+            result = "rsi_low"
+            
         self.db.save_analysis({
             "symbol": symbol,
             "structure": structure,
@@ -81,6 +89,7 @@ class Strategy:
         })
 
         if result != "signal":
+            print(f"   ⛔ {symbol}: descartado por {result}")
             return None
 
         qty, notional = self.binance.quantity_and_notional(symbol, current_price, self.cfg.trade_notional_usdt)
