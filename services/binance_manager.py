@@ -8,6 +8,40 @@ from core.utils import round_step, round_tick
 load_dotenv()
 
 class BinanceManager:
+
+    def latest_income_for_symbol(self, symbol):
+        if not self.connected:
+            return None
+
+        try:
+            incomes = self.client.futures_income_history(
+                symbol=symbol,
+                incomeType="REALIZED_PNL",
+                limit=10,
+                recvWindow=10000
+            )
+
+            if not incomes:
+                return None
+
+            incomes = sorted(
+                incomes,
+                key=lambda x: int(x.get("time", 0)),
+                reverse=True
+            )
+
+            latest = incomes[0]
+
+            return {
+                "symbol": latest.get("symbol"),
+                "income": float(latest.get("income", 0)),
+                "time": latest.get("time")
+            }
+
+        except Exception as e:
+            print(f"⚠️ No se pudo leer PnL realizado de {symbol}: {e}")
+            return None
+
     def __init__(self, config):
         self.cfg = config
         self.client = None
