@@ -42,16 +42,41 @@ class BotConfig:
     log_file: str = "logs/bot.log"
 
     symbols: tuple = (
+        # Majors
         "BTCUSDT",
+        "ETHUSDT",
         "BNBUSDT",
+        "SOLUSDT",
         "XRPUSDT",
+
+        # Large caps
         "ADAUSDT",
-        "LINKUSDT",
-        "AVAXUSDT",
         "DOGEUSDT",
+        "AVAXUSDT",
+        "LINKUSDT",
+        "DOTUSDT",
+
+        # Liquidez media/alta
         "NEARUSDT",
         "LTCUSDT",
-    )
+        "ATOMUSDT",
+        "UNIUSDT",
+        "APTUSDT",
+
+        # Alta volatilidad
+        "ARBUSDT",
+        "OPUSDT",
+        "INJUSDT",
+        "SUIUSDT",
+        "FILUSDT",
+
+        # Extras
+        "AAVEUSDT",
+        "RUNEUSDT",
+        "ETCUSDT",
+        "SEIUSDT",
+        "TIAUSDT",
+    ) 
 
 
 def load_config(path: str = "bot_config.json") -> BotConfig:
