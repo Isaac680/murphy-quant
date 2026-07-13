@@ -11,6 +11,12 @@ class BotConfig:
     min_rsi_score: int = 15
     loss_cooldown_hours: float = 4.0
 
+    higher_timeframe_enabled: bool = True
+    higher_timeframe_interval: str = "4h"
+
+    anti_chase_enabled: bool = True
+    max_ema20_distance_atr: float = 1.25
+
     capital_usdt: float = 100.0
     trade_notional_usdt: float = 1.0
     max_position_notional_usdt: float = 15.0
@@ -19,7 +25,7 @@ class BotConfig:
     max_consecutive_losses: int = 3
     pause_minutes_after_losses: int = 120
 
-    score_threshold: int = 75
+    score_threshold: int = 85
     min_rr_ratio: float = 1.5
     cooldown_minutes: int = 30
 

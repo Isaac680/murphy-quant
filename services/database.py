@@ -28,6 +28,30 @@ class Database:
         Path(db_file).parent.mkdir(exist_ok=True)
         self.init()
 
+    def open_real_trade_by_symbol(self, symbol):
+        conn = self.connect()
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        row = cur.execute(
+            """
+            SELECT *
+            FROM trades
+            WHERE symbol = ?
+              AND mode = 'REAL'
+              AND status = 'OPEN'
+            ORDER BY id ASC
+            LIMIT 1
+            """,
+            (symbol,),
+        ).fetchone()
+
+        conn.close()
+
+        return dict(row) if row else None
+
+
+
     def connect(self):
         return sqlite3.connect(self.db_file)
 

@@ -120,37 +120,94 @@ class BinanceManager:
 
         return None
 
-    def quantity_and_notional(self, symbol, price, target_notional=None):
+    def quantity_and_notional(
+        self,
+        symbol,
+        price,
+        target_notional=None
+    ):
+        if not price or price <= 0:
+            print(f"   ⛔ {symbol}: precio inválido: {price}")
+            return None, None
+
         f = self.filters(symbol)
 
-        step = f["step_size"]
-        min_qty = f["min_qty"]
-        min_notional = f["min_notional"]
+        if not f:
+            print(f"   ⛔ {symbol}: no se pudieron obtener filtros de Binance")
+            return None, None
 
-        target = target_notional or self.cfg.trade_notional_usdt
+        step = float(f.get("step_size", 0))
+        min_qty = float(f.get("min_qty", 0))
+        min_notional = float(f.get("min_notional", 0))
 
-        qty = target / price
-        qty = round_step(qty, step)
+        if step <= 0:
+            print(f"   ⛔ {symbol}: step_size inválido: {step}")
+            return None, None
+
+        target = (
+            float(target_notional)
+            if target_notional is not None
+            else float(self.cfg.trade_notional_usdt)
+        )
+
+        # El objetivo nunca puede estar por debajo del mínimo exigido.
+        required_notional = max(target, min_notional)
+
+        # Se calcula directamente la cantidad necesaria.
+        raw_qty = required_notional / price
+
+        # Redondear hacia arriba al siguiente múltiplo del step.
+        import math
+
+        steps_required = math.ceil(
+            (raw_qty / step) - 1e-12
+        )
+
+        qty = steps_required * step
 
         if qty < min_qty:
             qty = min_qty
-
+    
+        qty = round_step(qty, step)
         notional = qty * price
 
-        while notional < min_notional:
-            qty += step
-            qty = round_step(qty, step)
-            notional = qty * price
+        # Corrección acotada por posibles errores de coma flotante.
+        max_adjustments = 10
 
-        # Protección: evitar posiciones demasiado grandes
-        if notional > self.cfg.max_position_notional_usdt:
+        for _ in range(max_adjustments):
+            if notional + 1e-10 >= min_notional:
+                break
+
+            previous_qty = qty
+            qty = round_step(qty + step, step)
+
+            if qty <= previous_qty:
+                print(
+                    f"   ⛔ {symbol}: el redondeo no permite incrementar qty | "
+                    f"qty={qty} step={step}"
+                )
+                return None, None
+
+            notional = qty * price
+        else:
             print(
-                f"   ⛔ {symbol}: mínimo requerido ${notional:.2f} "
-                f"supera máximo permitido ${self.cfg.max_position_notional_usdt:.2f}"
+                f"   ⛔ {symbol}: no se pudo alcanzar el mínimo de Binance | "
+                f"mínimo=${min_notional:.4f} calculado=${notional:.4f}"
             )
             return None, None
 
-        return qty, notional    
+        # Protección de exposición máxima.
+        if notional > self.cfg.max_position_notional_usdt:
+            print(
+                f"   ⛔ {symbol}: mínimo requerido ${notional:.2f} "
+                f"supera máximo permitido "
+                f"${self.cfg.max_position_notional_usdt:.2f}"
+            )
+            return None, None
+
+        return qty, notional
+
+   
     def positions_raw(self):
         if not self.connected:
             return None

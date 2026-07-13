@@ -79,13 +79,44 @@ class TradeManager:
                 self.update_memory_from_binance(symbol, pos)
                 continue
 
+            # Primero buscar si SQLite ya tiene esta posición REAL abierta.
+            existing_db_trade = self.db.open_real_trade_by_symbol(symbol)
+
+            if existing_db_trade:
+                trade = existing_db_trade
+
+                # Actualizar datos vivos desde Binance.
+                trade["current_price"] = float(
+                    pos.get("markPrice", trade.get("current_price", trade["entry_price"]))
+                )
+                trade["pnl"] = float(
+                    pos.get("unRealizedProfit", trade.get("pnl", 0))
+                )
+                trade["quantity"] = abs(
+                    float(pos.get("positionAmt", trade.get("quantity", 0)))
+                )
+                trade["status"] = "OPEN"
+
+                self.active_positions.append(trade)
+                self.last_trade_time[symbol] = datetime.now()
+
+                print(
+                    f"🔄 REAL recuperada desde SQLite/Binance: "
+                    f"{symbol} | DB id:{trade['id']}"
+                )
+                continue
+
+            # Solo insertar si no existe ninguna fila OPEN del símbolo.
             trade = self.trade_from_binance_position(pos)
             trade["id"] = self.db.save_trade(trade)
 
             self.active_positions.append(trade)
             self.last_trade_time[symbol] = datetime.now()
 
-            print(f"🔄 REAL reconstruida desde Binance: {symbol} {trade['direction']}")
+            print(
+                f"🔄 REAL nueva reconstruida desde Binance: "
+                f"{symbol} {trade['direction']}"
+            )
 
     def get_sqlite_open_real_trades(self):
         conn = self.db.connect()
@@ -238,6 +269,13 @@ class TradeManager:
 
     def can_open(self, symbol):
         self.sync_from_binance()
+
+        if any(
+            trade["symbol"] == symbol
+            and trade.get("status", "OPEN") == "OPEN"
+            for trade in self.active_positions
+        ):
+            return False, "already_open_any_mode"
 
         ok, reason = self.risk_manager.allows_new_trade()
         if not ok:
