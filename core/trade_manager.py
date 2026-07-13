@@ -401,7 +401,25 @@ class TradeManager:
             if pnl < trade.get("max_drawdown", 0):
                 trade["max_drawdown"] = pnl
 
-            self.exit_manager.maybe_break_even(trade, current_price)
+            position_state = self.exit_manager.classify_position(
+                trade=trade,
+                current_price=current_price,
+                live_score=None,
+            )
+
+            trade["position_state"] = position_state["state"]
+
+            print(
+                f"   🧭 {trade['symbol']}: "
+                f"{position_state['state']} | "
+                f"{position_state['reason']}"
+            )
+
+            self.exit_manager.maybe_break_even(
+                trade,
+                current_price
+            )
+
             reason = self.exit_manager.exit_reason(trade, current_price, pnl_percent)
 
             if reason:

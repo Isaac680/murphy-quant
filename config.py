@@ -17,6 +17,23 @@ class BotConfig:
     anti_chase_enabled: bool = True
     max_ema20_distance_atr: float = 1.25
 
+    # ===========================
+    # V4 - ESTADO DE POSICIONES
+    # ===========================
+    position_state_enabled: bool = True
+
+    # Una operación puede considerarse lateral después de este tiempo.
+    stagnation_min_minutes: int = 90
+
+    # Movimiento máximo desde la entrada para considerarla estancada.
+    stagnation_max_progress_atr: float = 0.25
+
+    # Pérdida de score respecto del score de entrada.
+    deterioration_score_drop: int = 25
+
+    # Score absoluto por debajo del cual la señal está deteriorada.
+    deterioration_score_threshold: int = 55
+
     capital_usdt: float = 100.0
     trade_notional_usdt: float = 1.0
     max_position_notional_usdt: float = 15.0
@@ -24,6 +41,8 @@ class BotConfig:
     daily_loss_limit_usdt: float = 5.0
     max_consecutive_losses: int = 3
     pause_minutes_after_losses: int = 120
+
+
 
     score_threshold: int = 85
     min_rr_ratio: float = 1.5
