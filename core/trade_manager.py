@@ -8,15 +8,17 @@ class TradeManager:
     Authoritative Binance Sync compatible con arquitectura actual.
     """
 
-    def __init__(self, config, binance, database, exit_manager, risk_manager, telegram):
+    def __init__(self, config, binance, database, exit_manager, risk_manager, telegram, strategy):
         self.cfg = config
         self.binance = binance
         self.db = database
         self.exit_manager = exit_manager
         self.risk_manager = risk_manager
         self.telegram = telegram
+        self.strategy = strategy
         self.active_positions = []
         self.last_trade_time = {}
+        self.deterioration_counts = {}
 
     def start(self):
         count = self.db.mark_old_testnet_closed()
@@ -400,27 +402,76 @@ class TradeManager:
 
             if pnl < trade.get("max_drawdown", 0):
                 trade["max_drawdown"] = pnl
+                
+            live = self.strategy.calculate_live_score(
+                trade["symbol"],
+                trade["direction"]
+            )
+
+            live_score = None
+
+            if live:
+                live_score = live["score"]
 
             position_state = self.exit_manager.classify_position(
                 trade=trade,
                 current_price=current_price,
-                live_score=None,
+                live_score=live_score,
             )
 
             trade["position_state"] = position_state["state"]
 
+            symbol = trade["symbol"]
+
+            if position_state["state"] == "DETERIORATED":
+                self.deterioration_counts[symbol] = (
+                    self.deterioration_counts.get(symbol, 0) + 1
+                )
+            else:
+                self.deterioration_counts[symbol] = 0
+
+            deterioration_count = self.deterioration_counts[symbol]
+            deterioration_exit_confirmed = (
+                self.cfg.deterioration_exit_enabled
+                and position_state["state"] == "DETERIORATED"
+                and deterioration_count
+                >= self.cfg.deterioration_confirmation_cycles
+            )
+
+
+
             print(
                 f"   🧭 {trade['symbol']}: "
                 f"{position_state['state']} | "
-                f"{position_state['reason']}"
+                f"{position_state['reason']} | "
+                f"Confirmación: {deterioration_count}/"
+                f"{self.cfg.deterioration_confirmation_cycles}"
             )
 
+            if live:
+                print(
+                    f"      Score entrada: {trade.get('score', 0)} | "
+                    f"Actual: {live_score} | "
+                    f"Estructura: {live['structure']} | "
+                    f"Mercado: {live['market_direction']}"
+                )
+                
+                
             self.exit_manager.maybe_break_even(
                 trade,
                 current_price
             )
 
-            reason = self.exit_manager.exit_reason(trade, current_price, pnl_percent)
+            reason = self.exit_manager.exit_reason(
+                trade,
+                current_price,
+                pnl_percent
+            )
+
+            if deterioration_exit_confirmed and reason is None:
+                reason = "SIGNAL_DETERIORATION_EXIT"
+
+
 
             if reason:
                 if trade.get("mode") == "REAL":

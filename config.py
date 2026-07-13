@@ -34,6 +34,10 @@ class BotConfig:
     # Score absoluto por debajo del cual la señal está deteriorada.
     deterioration_score_threshold: int = 55
 
+    # Cantidad de ciclos consecutivos deteriorados antes de cerrar
+    deterioration_confirmation_cycles: int = 2
+    deterioration_exit_enabled: bool = False
+
     capital_usdt: float = 100.0
     trade_notional_usdt: float = 1.0
     max_position_notional_usdt: float = 15.0

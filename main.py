@@ -20,16 +20,41 @@ from core.statistics import Statistics
 class TradingBotApp:
     def __init__(self):
         ensure_dirs()
-
+        
         self.cfg = load_config()
         self.db = Database(self.cfg.db_file)
         self.telegram = TelegramManager()
         self.binance = BinanceManager(self.cfg)
         self.risk = RiskManager(self.cfg, self.db)
-        self.exit_manager = ExitManager(self.cfg, self.binance, self.db, self.telegram)
-        self.trades = TradeManager(self.cfg, self.binance, self.db, self.exit_manager, self.risk, self.telegram)
-        self.strategy = Strategy(self.cfg, self.binance, self.db)
-        self.stats = Statistics(self.db, self.trades, self.binance)
+
+        self.exit_manager = ExitManager(
+            self.cfg,
+            self.binance,
+            self.db,
+            self.telegram
+        )
+
+        self.strategy = Strategy(
+            self.cfg,
+            self.binance,
+            self.db
+        )
+
+        self.trades = TradeManager(
+            self.cfg,
+            self.binance,
+            self.db,
+            self.exit_manager,
+            self.risk,
+            self.telegram,
+            self.strategy
+        )
+
+        self.stats = Statistics(
+            self.db,
+            self.trades,
+            self.binance
+        )
 
         self.command_queue = queue.Queue()
         self.running = True

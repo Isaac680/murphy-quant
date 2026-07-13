@@ -8,6 +8,108 @@ class Strategy:
         self.binance = binance
         self.db = database
 
+    def calculate_live_score(self, symbol, expected_direction=None):
+        """
+        Recalcula la calidad actual de una señal sin abrir operaciones.
+
+        expected_direction:
+            Dirección de la posición existente: "LARGO" o "CORTO".
+
+        Devuelve un diccionario con score e indicadores.
+        Si no puede analizar, devuelve None.
+        """
+
+        df = self.binance.klines(symbol, "1h", 250)
+
+        if df is None or len(df) < 220:
+            print(f"   ⚠️ {symbol}: datos insuficientes para live score")
+            return None
+
+        structure = indicators.market_structure(df)
+
+        if structure == "LATERAL":
+            market_direction = "LATERAL"
+        else:
+            market_direction = (
+                "LARGO"
+                if structure == "ALCISTA"
+                else "CORTO"
+            )
+
+        # Para evaluar una posición existente usamos su dirección original.
+        # Así medimos si los indicadores todavía respaldan esa operación.
+        direction_to_score = (
+            expected_direction
+            if expected_direction in ("LARGO", "CORTO")
+            else market_direction
+        )
+
+        if direction_to_score == "LATERAL":
+            return {
+                "symbol": symbol,
+                "structure": structure,
+                "market_direction": market_direction,
+                "expected_direction": expected_direction,
+                "direction_matches": False,
+                "score": 0,
+                "ema_score": 0,
+                "rsi_score": 0,
+                "macd_score": 0,
+                "volume_score": 0,
+                "rsi_value": None,
+                "volume_ratio": None,
+                "atr": None,
+                "current_price": float(df["close"].iloc[-1]),
+            }
+
+        ema_s = indicators.ema_score(
+            df,
+            direction_to_score
+        )
+
+        rsi_s, rsi_value = indicators.rsi_score(
+            df,
+            direction_to_score
+        )
+
+        macd_s = indicators.macd_score(
+            df,
+            direction_to_score
+        )
+
+        vol_s, volume_ratio = indicators.volume_score(df)
+
+        total_score = (
+            ema_s
+            + rsi_s
+            + macd_s
+            + vol_s
+        )
+
+        atr = indicators.atr(df)
+        current_price = float(df["close"].iloc[-1])
+
+        direction_matches = (
+            market_direction == direction_to_score
+        )
+
+        return {
+            "symbol": symbol,
+            "structure": structure,
+            "market_direction": market_direction,
+            "expected_direction": direction_to_score,
+            "direction_matches": direction_matches,
+            "score": total_score,
+            "ema_score": ema_s,
+            "rsi_score": rsi_s,
+            "macd_score": macd_s,
+            "volume_score": vol_s,
+            "rsi_value": rsi_value,
+            "volume_ratio": volume_ratio,
+            "atr": atr,
+            "current_price": current_price,
+        }
+
     def analyze(self, symbol):
         df = self.binance.klines(symbol, "1h", 250)
         if df is None or len(df) < 220:
