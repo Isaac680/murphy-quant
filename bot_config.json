@@ -1,5 +1,5 @@
 {
-  "mode": "PAPER",
+  "mode": "REAL",
   "min_volume_score": 15,
   "min_rsi_score": 15,
   "loss_cooldown_hours": 4.0,
